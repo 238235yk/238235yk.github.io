@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TSXY 天使过检测系统 v5.03</title>
+    <style>
+        /* 樱花飘落特效样式 */
+        .sakura-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            overflow: hidden;
+        }
+        
+        .sakura {
+            position: absolute;
+            background: linear-gradient(135deg, rgba(255, 182, 193, 0.8), rgba(255, 192, 203, 0.6));
+            border-radius: 50% 50% 50% 0;
+            animation: fall linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #111;
+            color: #ddd;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* 卡密验证容器 */
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            background: rgba(25, 25, 35, 0.95);
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .auth-title {
+            color: #ff6b9d;
+            font-size: 22px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid #444;
+            border-radius: 4px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .auth-input:focus {
+            border-color: #ff6b9d;
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 12px;
+            background: #ff6b9d;
+            color: #000;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+
+        .auth-btn:hover {
+            background: #ff4d8d;
+        }
+
+        .auth-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .auth-tip {
+            font-size: 12px;
+            color: #777;
+            margin-top: 15px;
+            line-height: 1.5;
+        }
+
+        /* TSXY 动画 */
+        .tsxy-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            display: none;
+        }
+
+        .tsxy-text {
+            font-size: 70px;
+            font-weight: 900;
+            color: transparent;
+            background: linear-gradient(90deg, 
+                transparent 0%, 
+                #ff6b9d 25%, 
+                #ff6b9d 75%, 
+                transparent 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            background-size: 400% 100%;
+            background-position: -400px 0;
+            letter-spacing: 12px;
+            font-family: 'Arial Black', sans-serif;
+            animation: tsxyReveal 3s ease-in-out forwards;
+        }
+
+        @keyframes tsxyReveal {
+            0% {
+                background-position: -400px 0;
+                opacity: 0;
+            }
+            50% {
+                background-position: 0 0;
+                opacity: 1;
+            }
+            100% {
+                background-position: 400px 0;
+                opacity: 0;
+            }
+        }
+
+        /* 悬浮窗 - 从左侧慢慢展开 */
+        .floating-window {
+            position: fixed;
+            width: 0; /* 初始宽度为0 */
+            min-height: 380px;
+            max-height: 75vh;
+            background: rgba(20, 20, 30, 0.97);
+            border: 1px solid #444;
+            border-radius: 6px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.8);
+            /* 初始位置在屏幕左侧 */
+            left: calc(50% - 150px);
+            top: 18%;
+            opacity: 0;
+            /* 动态热门动漫背景图 */
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                       url('https://source.unsplash.com/random/800x600/?anime,games,cartoon,japan') center/cover no-repeat;
+            transition: width 1.5s ease-out, opacity 0.8s ease-out, transform 0.3s ease;
+        }
+
+        /* TS图标 - 不旋转 */
+        .ts-icon {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #ff6b9d, #ff1493);
+            border-radius: 50%;
+            z-index: 10000;
+            display: none;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 107, 157, 0.5);
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            line-height: 50px;
+            font-family: 'Arial Black', sans-serif;
+        }
+
+        /* 窗口标题栏 */
+        .window-header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 8px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            cursor: move;
+            user-select: none;
+            touch-action: none;
+            backdrop-filter: blur(5px);
+        }
+
+        .window-title {
+            font-size: 12px;
+            color: #ff6b9d;
+            font-weight: bold;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .window-btn {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: none;
+            font-size: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(100, 100, 120, 0.5);
+            color: white;
+            transition: all 0.2s;
+        }
+
+        .window-btn:hover {
+            transform: scale(1.1);
+            background: rgba(150, 150, 170, 0.5);
+        }
+
+        .close-btn {
+            background: rgba(255, 71, 87, 0.5);
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 71, 87, 0.8);
+        }
+
+        /* 安全退出按钮 */
+        .safe-exit-btn {
+            padding: 4px 10px;
+            background: rgba(255, 71, 87, 0.7);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 5px;
+        }
+
+        .safe-exit-btn:hover {
+            background: rgba(255, 71, 87, 0.9);
+            transform: scale(1.05);
+        }
+
+        /* 标签页 */
+        .window-tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.8);
+            border-bottom: 1px solid #333;
+            backdrop-filter: blur(5px);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 8px 0;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 11px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 107, 157, 0.1);
+        }
+
+        .tab-btn.active {
+            color: #ff6b9d;
+            border-bottom: 2px solid #ff6b9d;
+            background: rgba(255, 107, 157, 0.15);
+        }
+
+        /* 内容区域 */
+        .window-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 模块区块 */
+        .module-section {
+            margin-bottom: 15px;
+            border: 1px solid rgba(255, 107, 157, 0.3);
+            border-radius: 4px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(3px);
+        }
+
+        .section-title {
+            color: #ff6b9d;
+            font-size: 13px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .section-title::before {
+            content: "▶";
+            font-size: 10px;
+        }
+
+        .option-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            transition: all 0.3s;
+        }
+
+        .option-row:hover {
+            background: rgba(255, 107, 157, 0.1);
+        }
+
+        .option-name {
+            font-size: 12px;
+            color: #eee;
+        }
+
+        .option-desc {
+            font-size: 10px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+
+        /* 开关 */
+        .switch {
+            position: relative;
+            width: 34px;
+            height: 17px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #333;
+            border-radius: 8px;
+            transition: .2s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 13px;
+            width: 13px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            border-radius: 50%;
+            transition: .2s;
+        }
+
+        input:checked + .slider {
+            background-color: #ff6b9d;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(17px);
+        }
+
+        /* 按钮 */
+        .control-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin: 10px 0;
+        }
+
+        .btn {
+            padding: 8px;
+            border: none;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: #ff6b9d;
+            color: #000;
+        }
+
+        .btn-secondary {
+            background: #666;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-success {
+            background: #00d4ff;
+            color: #000;
+        }
+
+        /* 状态栏 */
+        .status-bar {
+            background: rgba(255, 107, 157, 0.1);
+            border-radius: 4px;
+            padding: 8px;
+            margin-top: 10px;
+            font-size: 11px;
+            border: 1px solid rgba(255, 107, 157, 0.2);
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            padding-bottom: 3px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .status-label {
+            color: #aaa;
+        }
+
+        .status-value {
+            color: #ff6b9d;
+            font-weight: bold;
+        }
+
+        /* 注入模式选择器 */
+        .mode-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .mode-option {
+            position: relative;
+        }
+
+        .mode-option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .mode-label {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 107, 157, 0.2);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-label:hover {
+            background: rgba(255, 107, 157, 0.1);
+            border-color: rgba(255, 107, 157, 0.4);
+        }
+
+        .mode-option input[type="radio"]:checked + .mode-label {
+            background: rgba(255, 107, 157, 0.15);
+            border-color: #ff6b9d;
+            box-shadow: 0 0 10px rgba(255, 107, 157, 0.3);
+        }
+
+        .mode-icon {
+            font-size: 20px;
+            margin-right: 10px;
+            width: 30px;
+            text-align: center;
+        }
+
+        .mode-content {
+            flex: 1;
+        }
+
+        .mode-name {
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .mode-desc {
+            color: #aaa;
+            font-size: 10px;
+        }
+
+        /* 注入模式输入 */
+        .inject-input-container {
+            margin: 10px 0;
+        }
+
+        .inject-input {
+            width: 100%;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 107, 157, 0.3);
+            border-radius: 4px;
+            color: white;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .inject-input:focus {
+            border-color: #ff6b9d;
+            outline: none;
+        }
+
+        /* 注入模式内容样式 */
+        .inject-section {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .inject-title {
+            color: #00d4ff;
+            font-size: 13px;
+            margin-bottom: 8px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .inject-title::before {
+            content: "";
+            font-size: 12px;
+        }
+
+        .inject-option {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            padding: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        .inject-option label {
+            flex: 1;
+            font-size: 11px;
+            color: #ddd;
+            cursor: pointer;
+        }
+
+        /* 注入参数 */
+        .param-input {
+            width: 100%;
+            padding: 6px;
+            margin: 4px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 107, 157, 0.2);
+            border-radius: 3px;
+            color: white;
+            font-size: 11px;
+        }
+
+        /* 注入日志 */
+        .inject-log {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 4px;
+            padding: 8px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 10px;
+            color: #00ff9d;
+            height: 100px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        /* 通知 */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 12px;
+            z-index: 10001;
+            display: none;
+            border: 1px solid #333;
+        }
+
+        /* 滚动条 */
+        .window-content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .window-content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .window-content::-webkit-scrollbar-thumb {
+            background: #ff6b9d;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 樱花飘落特效容器 -->
+    <div class="sakura-container" id="sakuraContainer"></div>
+    
+    <!-- 卡密验证界面 -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-title">天使过检测拦截</div>
+        <input type="text" class="auth-input" id="cardInput" placeholder="请输入" maxlength="8" inputmode="numeric" pattern="\d*">
+        <button class="auth-btn" id="verifyBtn" onclick="verifyCard()">验证卡密</button>
+        <div class="auth-tip">
+            提示：此版本为公益版请随机输入8位数字<br>
+            作者：小鱼 YY angel 苹果 白鸽
+        </div>
+    </div>
+
+    <!-- TSXY 动画 -->
+    <div class="tsxy-animation" id="tsxyAnimation">
+        <div class="tsxy-text">TSXY</div>
+    </div>
+
+    <!-- TS图标（缩小后显示） -->
+    <div class="ts-icon" id="tsIcon">TS</div>
+
+    <!-- 主程序悬浮窗 -->
+    <div class="floating-window" id="floatingWindow">
+        <!-- 标题栏 - 可拖拽 -->
+        <div class="window-header" id="windowHeader">
+            <div class="window-title">我会找到逆转时空的公式 然后回到你身边……</div>
+            <div class="window-controls">
+                <button class="window-btn" onclick="toggleMinimize()">_</button>
+                <button class="window-btn close-btn" onclick="minimizeToIcon()">×</button>
+            </div>
+        </div>
+
+        <!-- 标签页 -->
+        <div class="window-tabs">
+            <button class="tab-btn active" onclick="switchTab('main')">系统控制</button>
+            <button class="tab-btn" onclick="switchTab('modules')">过检测模块</button>
+            <button class="tab-btn" onclick="switchTab('inject')">注入模式</button>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="window-content">
+            <!-- 系统控制标签 -->
+            <div class="tab-content active" id="mainTab">
+                <div class="module-section">
+                    <div class="section-title">核心功能</div>
+                    <div class="control-buttons">
+                        <button class="btn btn-primary" onclick="startAll()">一键开启</button>
+                        <button class="btn btn-secondary" onclick="stopAll()">一键关闭</button>
+                        <button class="btn btn-success" onclick="injectModules()">注入模块</button>
+                        <button class="btn btn-danger" onclick="emergencyHide()">紧急隐藏</button>
+                        <button class="btn btn-danger" onclick="safeExit()">安全退出</button>
+                        <button class="btn btn-secondary" onclick="shrinkToTS()">缩小悬浮窗</button>
+                    </div>
+                </div>
+
+                <div class="module-section">
+                    <div class="section-title">系统状态</div>
+                    <div class="status-bar">
+                        <div class="status-row">
+                            <span class="status-label">运行状态:</span>
+                            <span class="status-value" id="sysStatus">已就绪</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">运行时间:</span>
+                            <span class="status-value" id="runtime">00:00:00</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">拦截次数:</span>
+                            <span class="status-value" id="interceptCount">0</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-label">内存占用:</span>
+                            <span class="status-value" id="memoryUsage">12.4 MB</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 过检测模块标签 -->
+            <div class="tab-content" id="modulesTab">
+                <!-- 内存隐藏 -->
+                <div class="module-section">
+                    <div class="section-title">内存隐藏技术</div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">进程内存隐藏</div>
+                            <div class="option-desc">隐藏模块内存痕迹，防止TP/易盾扫描</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="memHide" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">模块签名伪造</div>
+                            <div class="option-desc">伪造系统模块签名，绕过签名检测</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="signFake" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">内存特征加密</div>
+                            <div class="option-desc">动态加密内存特征，防止特征扫描</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="memEncrypt">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 进程伪装 -->
+                <div class="module-section">
+                    <div class="section-title">进程伪装技术</div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">系统进程注入</div>
+                            <div class="option-desc">注入到system_server等系统进程</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="processInject" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">进程名称伪装</div>
+                            <div class="option-desc">伪装进程名为系统服务进程</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="processHide">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">进程树隐藏</div>
+                            <div class="option-desc">从进程树中隐藏子进程关系</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="processTree">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- HOOK拦截 -->
+                <div class="module-section">
+                    <div class="section-title">HOOK拦截技术</div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">系统API Hook</div>
+                            <div class="option-desc">拦截游戏对系统API的调用检测</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="apiHook">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">文件访问重定向</div>
+                            <div class="option-desc">重定向游戏对关键文件的访问</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="fileRedirect">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="option-row">
+                        <div>
+                            <div class="option-name">网络通信加密</div>
+                            <div class="option-desc">加密HOOK点的网络通信数据</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="netEncrypt">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control-buttons">
+                    <button class="btn btn-primary" onclick="enableAllModules()">开启所有模块</button>
+                    <button class="btn btn-secondary" onclick="disableAllModules()">关闭所有模块</button>
+                </div>
+            </div>
+
+            <!-- 注入模式标签 - 确保内容正确显示 -->
+            <div class="tab-content" id="injectTab">
+                <!-- 动态/强制/静态模式选择 -->
+                <div class="inject-section">
+                    <div class="inject-title">注入模式选择</div>
+                    <div class="mode-selector">
+                        <div class="mode-option">
+                            <input type="radio" name="injectMode" id="dynamicMode" value="dynamic" checked>
+                            <label for="dynamicMode" class="mode-label">
+                                <div class="mode-icon"></div>
+                                <div class="mode-content">
+                                    <div class="mode-name">动态模式</div>
+                                    <div class="mode-desc">运行时动态注入，实时生效</div>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div class="mode-option">
+                            <input type="radio" name="injectMode" id="forceMode" value="force">
+                            <label for="forceMode" class="mode-label">
+                                <div class="mode-icon"></div>
+                                <div class="mode-content">
+                                    <div class="mode-name">强制模式</div>
+                                    <div class="mode-desc">绕过所有检测，强制注入</div>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div class="mode-option">
+                            <input type="radio" name="injectMode" id="staticMode" value="static">
+                            <label for="staticMode" class="mode-label">
+                                <div class="mode-icon"></div>
+                                <div class="mode-content">
+                                    <div class="mode-name">静态模式</div>
+                                    <div class="option-desc">修改文件静态结构注入</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 内存注入 -->
+                <div class="inject-section">
+                    <div class="inject-title">内存注入</div>
+                    <div class="inject-option">
+                        <label>
+                            <input type="checkbox" id="memInject" checked>
+                            DLL内存注入
+                        </label>
+                    </div>
+                    <div class="inject-option">
+                        <label>
+                            <input type="checkbox" id="apcInject">
+                            APC注入
+                        </label>
+                    </div>
+                    <div class="inject-option">
+                        <label>
+                            <input type="checkbox" id="threadInject">
+                            远程线程注入
+                        </label>
+                    </div>
+                    <input type="text" class="param-input" id="dllPath" placeholder="输入DLL路径 (可选)">
+                    <input type="text" class="param-input" id="processName" placeholder="目标进程名 (可选)">
+                </div>
+
+                <!-- 代码注入 -->
+                <div class="inject-section">
+                    <div class="inject-title">代码注入</div>
+                    <div class="inject-option">
+                        <label>
+                            <input type="radio" name="injectMethod" value="manual" checked>
+                            手动注入
+                        </label>
+                    </div>
+                    <div class="inject-option">
+                        <label>
+                            <input type="radio" name="injectMethod" value="auto">
+                            自动注入
+                        </label>
+                    </div>
+                    <div class="inject-option">
+                        <label>
+                            <input type="radio" name="injectMethod" value="hook">
+                            Hook注入
+                        </label>
+                    </div>
+                    <textarea class="param-input" id="shellcode" placeholder="输入Shellcode或注入代码" rows="3"></textarea>
+                </div>
+
+                <!-- 注入参数 -->
+                <div class="inject-section">
+                    <div class="inject-title">注入参数</div>
+                    <input type="text" class="param-input" id="injectDelay" placeholder="注入延迟 (ms)" value="1000">
+                    <input type="text" class="param-input" id="injectRetry" placeholder="重试次数" value="3">
+                    <select class="param-input" id="injectType">
+                        <option value="write">WriteProcessMemory</option>
+                        <option value="createthread">CreateRemoteThread</option>
+                        <option value="apc">APC注入</option>
+                        <option value="manualmap">手动映射</option>
+                    </select>
+                </div>
+
+                <div class="control-buttons">
+                    <button class="btn btn-primary" onclick="startInject()">开始注入</button>
+                    <button class="btn btn-secondary" onclick="stopInject()">停止注入</button>
+                    <button class="btn btn-success" onclick="clearInject()">清除注入</button>
+                    <button class="btn btn-danger" onclick="forceInject()">强制注入</button>
+                </div>
+
+                <div class="inject-section">
+                    <div class="inject-title">注入日志</div>
+                    <div class="inject-log" id="injectLog">[系统] 注入模式已就绪
+[信息] 等待注入指令...</div>
+                    <button class="btn btn-secondary" onclick="clearLog()" style="margin-top: 8px; width: 100%;">清除日志</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知 -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 全局变量
+        let isDragging = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let windowVisible = false;
+        let startTime = Date.now();
+        let interceptCount = 0;
+        let isInjectMode = false;
+        let runtimeInterval = null;
+        let injectLog = [];
+        let isMinimized = false;
+        let windowPosition = { x: 0, y: 0 };
+        let shrinkMethod = null;
+        let sakuraInterval = null;
+
+        // DOM元素
+        const authContainer = document.getElementById('authContainer');
+        const tsxyAnimation = document.getElementById('tsxyAnimation');
+        const floatingWindow = document.getElementById('floatingWindow');
+        const tsIcon = document.getElementById('tsIcon');
+        const windowHeader = document.getElementById('windowHeader');
+        const notification = document.getElementById('notification');
+        const cardInput = document.getElementById('cardInput');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const sakuraContainer = document.getElementById('sakuraContainer');
+
+        // 樱花飘落特效函数
+        function createSakura() {
+            const sakura = document.createElement('div');
+            sakura.className = 'sakura';
+            
+            // 随机大小
+            const size = Math.random() * 10 + 5;
+            sakura.style.width = `${size}px`;
+            sakura.style.height = `${size}px`;
+            
+            // 随机颜色深浅
+            const opacity = Math.random() * 0.4 + 0.4;
+            sakura.style.opacity = opacity;
+            
+            // 随机起始位置
+            const startX = Math.random() * window.innerWidth;
+            sakura.style.left = `${startX}px`;
+            
+            // 随机动画时长和延迟
+            const duration = Math.random() * 10 + 8; // 8-18秒
+            const delay = Math.random() * 5; // 0-5秒延迟
+            sakura.style.animationDuration = `${duration}s`;
+            sakura.style.animationDelay = `${delay}s`;
+            
+            // 随机旋转角度
+            const rotation = Math.random() * 360;
+            sakura.style.transform = `rotate(${rotation}deg)`;
+            
+            // 添加到容器
+            sakuraContainer.appendChild(sakura);
+            
+            // 动画结束后移除
+            setTimeout(() => {
+                if (sakura.parentNode) {
+                    sakura.parentNode.removeChild(sakura);
+                }
+            }, (duration + delay) * 1000);
+        }
+
+        // 启动樱花特效
+        function startSakuraEffect() {
+            stopSakuraEffect(); // 先停止现有的
+            sakuraInterval = setInterval(createSakura, 300); // 每300ms创建一个樱花
+        }
+
+        // 停止樱花特效
+        function stopSakuraEffect() {
+            if (sakuraInterval) {
+                clearInterval(sakuraInterval);
+                sakuraInterval = null;
+            }
+            // 移除所有樱花
+            while (sakuraContainer.firstChild) {
+                sakuraContainer.removeChild(sakuraContainer.firstChild);
+            }
+        }
+
+        // 1. 卡密验证（8位随机数字）
+        function verifyCard() {
+            const cardKey = cardInput.value.trim();
+            
+            if (!cardKey) {
+                showNotification('请输入8位数字');
+                cardInput.focus();
+                return;
+            }
+
+            // 验证8位纯数字
+            if (!/^\d{8}$/.test(cardKey)) {
+                showNotification('请输入8位数字（0-9）');
+                cardInput.focus();
+                cardInput.select();
+                return;
+            }
+
+            // 禁用按钮
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = '验证中...';
+            
+            // 模拟验证过程
+            setTimeout(() => {
+                // 验证通过
+                authContainer.style.opacity = '0';
+                authContainer.style.transition = 'opacity 0.3s ease';
+                
+                setTimeout(() => {
+                    authContainer.style.display = 'none';
+                    // 显示TSXY动画
+                    showTSXYAnimation();
+                }, 300);
+            }, 600);
+        }
+
+        // 2. TSXY动画
+        function showTSXYAnimation() {
+            tsxyAnimation.style.display = 'block';
+            
+            setTimeout(() => {
+                tsxyAnimation.style.display = 'none';
+                showFloatingWindow();
+            }, 3000);
+        }
+
+        // 3. 显示悬浮窗 - 从左侧慢慢展开 (修改后的版本)
+        function showFloatingWindow() {
+            // 重置窗口可见状态，确保逻辑正常
+            windowVisible = false;
+            isMinimized = false;
+            
+            // 设置初始状态：完全透明且宽度为0
+            floatingWindow.style.display = 'flex';
+            floatingWindow.style.opacity = '0';
+            floatingWindow.style.width = '0';
+            floatingWindow.style.left = 'calc(50% - 150px)';
+            floatingWindow.style.top = '18%';
+            floatingWindow.style.transition = 'none'; // 先禁用过渡
+            floatingWindow.style.transform = 'scale(1)'; // 确保没有残留的缩放变形
+            
+            // 强制浏览器进行一次重排/重绘，确保初始状态被应用
+            floatingWindow.offsetHeight;
+            
+            // 开始展开动画：启用过渡效果，并设置目标尺寸
+            setTimeout(() => {
+                floatingWindow.style.transition = 'width 1.5s ease-out, opacity 0.8s ease-out';
+                floatingWindow.style.width = '300px';
+                floatingWindow.style.opacity = '1';
+                
+                // 动画结束后设置最终状态
+                setTimeout(() => {
+                    windowVisible = true;
+                    // 确保宽度最终是300px，防止动画中断
+                    floatingWindow.style.width = '300px';
+                    // 初始化拖拽功能
+                    initDrag();
+                    // 启动运行时间计时器
+                    startRuntimeTimer();
+                    // 启动樱花特效
+                    startSakuraEffect();
+                    showNotification('系统主界面已加载');
+                }, 1800); // 稍长于动画时间，确保完成
+            }, 50);
+        }
+
+        // 4. 安全退出 - 返回验证系统页面
+        function safeExit() {
+            // 停止所有计时器
+            if (runtimeInterval) clearInterval(runtimeInterval);
+            // 停止樱花特效
+            stopSakuraEffect();
+            
+            // 收缩动画
+            floatingWindow.style.transition = 'width 0.8s ease-out, opacity 0.5s ease-out';
+            floatingWindow.style.width = '0';
+            floatingWindow.style.opacity = '0';
+            
+            setTimeout(() => {
+                floatingWindow.style.display = 'none';
+                windowVisible = false;
+                
+                // 显示验证界面
+                authContainer.style.display = 'block';
+                authContainer.style.opacity = '0';
+                authContainer.style.transition = 'opacity 0.5s ease';
+                
+                setTimeout(() => {
+                    authContainer.style.opacity = '1';
+                    // 重置状态
+                    cardInput.value = '';
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = '验证卡密';
+                    cardInput.focus();
+                }, 100);
+                
+                showNotification('已安全退出系统');
+            }, 500);
+        }
+
+        // 5. 缩小悬浮窗到TS图标
+        function shrinkToTS() {
+            if (!windowVisible) return;
+            
+            shrinkMethod = 'shrink';
+            
+            // 保存窗口位置
+            const rect = floatingWindow.getBoundingClientRect();
+            windowPosition.x = rect.left + rect.width / 2;
+            windowPosition.y = rect.top + rect.height / 2;
+            
+            // 收缩动画
+            floatingWindow.style.transition = 'all 0.5s ease-in-out';
+            floatingWindow.style.transform = 'scale(0) rotate(180deg)';
+            floatingWindow.style.opacity = '0';
+            
+            setTimeout(() => {
+                floatingWindow.style.display = 'none';
+                windowVisible = false;
+                
+                // 显示TS图标
+                tsIcon.style.display = 'block';
+                tsIcon.style.left = (windowPosition.x - 25) + 'px'; // 图标中心
+                tsIcon.style.top = (windowPosition.y - 25) + 'px';
+                tsIcon.style.transform = 'scale(0)';
+                tsIcon.style.transition = 'all 0.3s ease';
+                
+                setTimeout(() => {
+                    tsIcon.style.transform = 'scale(1)';
+                }, 50);
+                
+                showNotification('悬浮窗已缩小为TS图标');
+            }, 500);
+        }
+
+        // 6. 从TS图标恢复窗口
+        function restoreFromTS() {
+            if (shrinkMethod !== 'shrink') return;
+            
+            // 隐藏图标
+            tsIcon.style.transform = 'scale(0)';
+            
+            setTimeout(() => {
+                tsIcon.style.display = 'none';
+                
+                // 显示窗口
+                floatingWindow.style.display = 'flex';
+                floatingWindow.style.transform = 'scale(0) rotate(-180deg)';
+                floatingWindow.style.opacity = '0';
+                floatingWindow.style.width = '300px';
+                floatingWindow.style.left = (parseFloat(tsIcon.style.left) - 150 + 25) + 'px';
+                floatingWindow.style.top = (parseFloat(tsIcon.style.top) - 190 + 25) + 'px';
+                
+                setTimeout(() => {
+                    floatingWindow.style.transition = 'all 0.5s ease-in-out';
+                    floatingWindow.style.transform = 'scale(1) rotate(0deg)';
+                    floatingWindow.style.opacity = '1';
+                    windowVisible = true;
+                }, 50);
+                
+                showNotification('悬浮窗已恢复');
+            }, 300);
+        }
+
+        // 7. 最小化到TS图标（原功能）
+        function minimizeToIcon() {
+            if (isMinimized) return;
+            
+            shrinkMethod = 'minimize';
+            isMinimized = true;
+            
+            // 保存窗口位置
+            const rect = floatingWindow.getBoundingClientRect();
+            windowPosition.x = rect.left;
+            windowPosition.y = rect.top;
+            
+            // 收缩动画
+            floatingWindow.style.transition = 'all 0.5s ease-in-out';
+            floatingWindow.style.transform = 'scale(0) rotate(180deg)';
+            floatingWindow.style.opacity = '0';
+            
+            setTimeout(() => {
+                floatingWindow.style.display = 'none';
+                windowVisible = false;
+                
+                // 显示TS图标
+                tsIcon.style.display = 'block';
+                tsIcon.style.left = (windowPosition.x + 150) + 'px'; // 窗口中心
+                tsIcon.style.top = (windowPosition.y + 190) + 'px';
+                tsIcon.style.transform = 'scale(0)';
+                tsIcon.style.transition = 'all 0.3s ease';
+                
+                setTimeout(() => {
+                    tsIcon.style.transform = 'scale(1)';
+                }, 50);
+                
+                showNotification('已最小化到图标');
+            }, 500);
+        }
+
+        // 8. 初始化拖拽功能
+        function initDrag() {
+            if (!windowHeader) return;
+            
+            // 鼠标拖拽
+            windowHeader.addEventListener('mousedown', startDrag);
+            
+            // 触摸屏拖拽支持
+            windowHeader.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                const touch = e.touches[0];
+                startDrag({
+                    clientX: touch.clientX,
+                    clientY: touch.clientY,
+                    preventDefault: () => {}
+                });
+            });
+            
+            function startDrag(e) {
+                e.preventDefault();
+                isDragging = true;
+                
+                // 计算鼠标相对于窗口左上角的偏移
+                const rect = floatingWindow.getBoundingClientRect();
+                dragOffsetX = e.clientX - rect.left;
+                dragOffsetY = e.clientY - rect.top;
+                
+                // 禁用过渡效果，使拖动更流畅
+                floatingWindow.style.transition = 'none';
+                
+                // 更改鼠标样式
+                windowHeader.style.cursor = 'grabbing';
+            }
+
+            // 鼠标移动
+            document.addEventListener('mousemove', handleMove);
+            
+            // 触摸移动
+            document.addEventListener('touchmove', function(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                handleMove({
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+            });
+
+            function handleMove(e) {
+                if (!isDragging) return;
+                
+                // 计算新位置
+                let newX = e.clientX - dragOffsetX;
+                let newY = e.clientY - dragOffsetY;
+                
+                // 边界限制
+                const maxX = window.innerWidth - floatingWindow.offsetWidth;
+                const maxY = window.innerHeight - floatingWindow.offsetHeight;
+                
+                newX = Math.max(0, Math.min(newX, maxX));
+                newY = Math.max(0, Math.min(newY, maxY));
+                
+                // 应用新位置
+                floatingWindow.style.left = newX + 'px';
+                floatingWindow.style.top = newY + 'px';
+            }
+
+            // 结束拖拽
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchend', endDrag);
+            document.addEventListener('touchcancel', endDrag);
+
+            function endDrag() {
+                if (isDragging) {
+                    isDragging = false;
+                    floatingWindow.style.transition = 'all 0.2s ease';
+                    windowHeader.style.cursor = 'move';
+                }
+            }
+        }
+
+        // 9. 最小化（原来的功能）
+        function toggleMinimize() {
+            const content = floatingWindow.querySelector('.window-content');
+            if (content.style.display !== 'none') {
+                content.style.display = 'none';
+                floatingWindow.style.height = 'auto';
+                showNotification('窗口已最小化');
+            } else {
+                content.style.display = 'block';
+                floatingWindow.style.height = '';
+                showNotification('窗口已恢复');
+            }
+        }
+
+        // 10. 切换标签页
+        function switchTab(tabName) {
+            // 更新标签按钮
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 更新内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+
+        // 11. 进入注入模式
+        function enterInjectMode() {
+            const code = injectCodeInput.value.trim();
+            
+            if (code === 'ts') {
+                isInjectMode = true;
+                injectCodeInput.value = '';
+                
+                // 切换到注入模式标签
+                switchTab('inject');
+                addLog('[系统] 已进入注入模式');
+                showNotification('注入模式已激活');
+            } else {
+                showNotification('注入代码错误');
+            }
+        }
+
+        // 12. 注入模式功能
+        function startInject() {
+            const method = document.querySelector('input[name="injectMethod"]:checked').value;
+            const mode = document.querySelector('input[name="injectMode"]:checked').value;
+            const type = document.getElementById('injectType').value;
+            const delay = document.getElementById('injectDelay').value || '1000';
+            const retry = document.getElementById('injectRetry').value || '3';
+            const dllPath = document.getElementById('dllPath').value;
+            const processName = document.getElementById('processName').value;
+            const shellcode = document.getElementById('shellcode').value;
+            
+            // 模式中文名映射
+            const modeNames = {
+                'dynamic': '动态模式',
+                'force': '强制模式', 
+                'static': '静态模式'
+            };
+            
+            addLog(`[系统] 开始${method}注入，方式：${type}，模式：${modeNames[mode]}`);
+            addLog(`[参数] 延迟：${delay}ms，重试：${retry}次`);
+            
+            // 根据模式执行不同的注入逻辑
+            if (mode === 'dynamic') {
+                addLog('[动态模式] 准备运行时动态注入...');
+                addLog('[动态模式] 正在分析目标进程内存结构...');
+            } else if (mode === 'force') {
+                addLog('[强制模式] 开启强力注入选项...');
+                addLog('[强制模式] 绕过所有安全检测...');
+                addLog('[警告] 强制模式可能触发系统警报');
+            } else if (mode === 'static') {
+                addLog('[静态模式] 修改文件结构注入...');
+                addLog('[静态模式] 备份原始文件...');
+            }
+            
+            if (dllPath) {
+                addLog(`[文件] DLL路径：${dllPath}`);
+            }
+            
+            if (processName) {
+                addLog(`[目标] 进程：${processName}`);
+            }
+            
+            if (shellcode) {
+                addLog(`[代码] Shellcode长度：${shellcode.length}字节`);
+            }
+            
+            // 根据模式调整注入策略
+            let successRate = 0.7; // 基础成功率
+            if (mode === 'force') {
+                successRate = 0.9; // 强制模式成功率更高
+                addLog('[强制模式] 使用内核级注入技术...');
+            } else if (mode === 'static') {
+                successRate = 0.6; // 静态模式成功率较低
+                addLog('[静态模式] 修改PE文件结构...');
+            }
+            
+            // 模拟注入过程
+            setTimeout(() => {
+                const success = Math.random() < successRate;
+                if (success) {
+                    addLog(`[成功] ${modeNames[mode]}注入完成，模块已加载`);
+                    showNotification(`${modeNames[mode]}注入成功`);
+                } else {
+                    addLog(`[失败] ${modeNames[mode]}注入被拦截`);
+                    if (mode === 'force') {
+                        addLog('[强制模式] 尝试提升权限再次注入...');
+                    }
+                    showNotification(`${modeNames[mode]}注入失败，正在重试`);
+                }
+            }, 1500);
+        }
+
+        function stopInject() {
+            addLog('[系统] 停止注入操作');
+            showNotification('注入已停止');
+        }
+
+        function clearInject() {
+            document.getElementById('dllPath').value = '';
+            document.getElementById('processName').value = '';
+            document.getElementById('shellcode').value = '';
+            document.getElementById('injectDelay').value = '1000';
+            document.getElementById('injectRetry').value = '3';
+            addLog('[系统] 已清除所有注入参数');
+            showNotification('参数已清除');
+        }
+
+        function forceInject() {
+            // 自动选择强制模式
+            document.getElementById('forceMode').checked = true;
+            
+            addLog('[强制模式] 启动强力注入');
+            addLog('[强制模式] 绕过所有系统保护机制');
+            addLog('[强制模式] 提升注入优先级至最高');
+            addLog('[强制模式] 使用内核级内存操作...');
+            
+            // 自动填写参数
+            document.getElementById('injectDelay').value = '0';
+            document.getElementById('injectRetry').value = '5';
+            document.getElementById('injectType').value = 'manualmap';
+            
+            // 模拟强制注入过程
+            setTimeout(() => {
+                addLog('[成功] 强制模式注入完成，完全绕过检测');
+                addLog('[状态] 模块已稳定运行');
+                showNotification('强制模式注入成功');
+            }, 2000);
+        }
+
+        function addLog(message) {
+            const logElement = document.getElementById('injectLog');
+            const time = new Date().toLocaleTimeString();
+            injectLog.push(`[${time}] ${message}`);
+            
+            // 保持最近10条日志
+            if (injectLog.length > 10) {
+                injectLog.shift();
+            }
+            
+            logElement.textContent = injectLog.join('\n');
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        function clearLog() {
+            injectLog = ['[系统] 日志已清除'];
+            document.getElementById('injectLog').textContent = injectLog[0];
+        }
+
+        // 13. 系统功能
+        function startAll() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                cb.checked = true;
+            });
+            
+            interceptCount += 8;
+            updateStats();
+            showNotification('所有功能已启动');
+        }
+
+        function stopAll() {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                cb.checked = false;
+            });
+            
+            showNotification('所有功能已停止');
+        }
+
+        function injectModules() {
+            showNotification('正在注入模块...');
+            
+            setTimeout(() => {
+                interceptCount += Math.floor(Math.random() * 6) + 2;
+                updateStats();
+                showNotification('模块注入成功');
+            }, 1500);
+        }
+
+        function emergencyHide() {
+            showNotification('紧急隐藏已启动');
+            
+            floatingWindow.style.opacity = '0.3';
+            
+            setTimeout(() => {
+                floatingWindow.style.opacity = '1';
+                showNotification('系统已恢复');
+            }, 2000);
+        }
+
+        function enableAllModules() {
+            const moduleCheckboxes = document.querySelectorAll('#modulesTab input[type="checkbox"]');
+            moduleCheckboxes.forEach(cb => {
+                cb.checked = true;
+            });
+            showNotification('所有模块已开启');
+        }
+
+        function disableAllModules() {
+            const moduleCheckboxes = document.querySelectorAll('#modulesTab input[type="checkbox"]');
+            moduleCheckboxes.forEach(cb => {
+                cb.checked = false;
+            });
+            showNotification('所有模块已关闭');
+        }
+
+        // 14. 运行时间计时器
+        function startRuntimeTimer() {
+            if (runtimeInterval) clearInterval(runtimeInterval);
+            
+            runtimeInterval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const hours = Math.floor(elapsed / 3600000);
+                const minutes = Math.floor((elapsed % 3600000) / 60000);
+                const seconds = Math.floor((elapsed % 60000) / 1000);
+                
+                document.getElementById('runtime').textContent = 
+                    `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    
+                // 每隔10秒更新一次内存占用
+                if (seconds % 10 === 0) {
+                    updateStats();
+                }
+            }, 1000);
+        }
+
+        // 15. 更新统计
+        function updateStats() {
+            document.getElementById('interceptCount').textContent = interceptCount;
+            document.getElementById('memoryUsage').textContent = (12.4 + Math.random() * 3).toFixed(1) + ' MB';
+            
+            // 随机更新状态
+            const statuses = ['已就绪', '运行中', '监控中', '待命'];
+            document.getElementById('sysStatus').textContent = 
+                statuses[Math.floor(Math.random() * statuses.length)];
+        }
+
+        // 16. 显示通知
+        function showNotification(message) {
+            notification.textContent = message;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 2000);
+        }
+
+        // 17. 初始化
+        window.addEventListener('load', () => {
+            // 显示验证界面
+            authContainer.style.display = 'block';
+            
+            // 监听回车键验证
+            cardInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    verifyCard();
+                }
+            });
+            
+            // 确保窗口可拖拽
+            if (windowHeader) windowHeader.style.cursor = 'move';
+            
+            // TS图标点击事件
+            tsIcon.addEventListener('click', function() {
+                restoreFromTS();
+            });
+            
+            // 自动聚焦到输入框
+            cardInput.focus();
+            
+            // 生成随机8位数字示例
+            const randomNum = Math.floor(10000000 + Math.random() * 90000000);
+            cardInput.placeholder = `例如：${randomNum}`;
+        });
+    </script>
+</body>
+</html>
